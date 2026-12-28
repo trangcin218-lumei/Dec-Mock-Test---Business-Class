@@ -2,8 +2,8 @@ const $ = s => document.querySelector(s);
 const el = (tag, html = '', cls = '') => { const e = document.createElement(tag); e.innerHTML = html; e.className = cls; return e; };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  get(k) { try { return JSON.parse(localStorage.getItem('v2' + k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem('v2' + k, JSON.stringify(v)); } catch (e) {} }
 };
 const NAMES = { L: 'A. Listening', V: 'B. Vocabulary & Structures', R: 'C. Reading' };
 const TIPS = {
@@ -11,11 +11,27 @@ const TIPS = {
   V: ['Đọc cả câu, xem từ đứng trước và sau chỗ trống.', 'Hội thoại công sở: chọn câu lịch sự và giải quyết vấn đề.', 'How often → số lần; Where → địa điểm; Why → lý do.', 'Loại đáp án sai trước, không bỏ trống.'],
   R: ['Đọc câu hỏi trước, sau đó tìm từ khóa trong bài.', 'Để ý ngày, giờ, tên người và các từ not, only, all.', 'Ghép mục: tìm từ đồng nghĩa.', 'Chọn tiêu đề: đọc câu đầu và ý chính của mỗi đoạn.']
 };
-const WORDS = 'deadline: hạn chót|workload: khối lượng công việc|revenue: doanh thu|target: mục tiêu|colleague: đồng nghiệp|line manager: quản lý trực tiếp|invoice: hóa đơn|issue: vấn đề|solution: giải pháp|client: khách hàng|demonstration: buổi giới thiệu sản phẩm|recommend: đề xuất|priority: việc ưu tiên|responsibility: trách nhiệm|promotion: thăng chức|salary: lương|membership: gói thành viên|schedule: lịch trình|cooperation: sự hợp tác|complaint: lời phàn nàn';
 const PLANS = [
-  [['Lời chào', 'Dear Ms Hoa, / Hi Lan,'], ['Lý do viết', 'I am sorry, but… / I joined…'], ['Chi tiết', 'I have… because… / I exercise on…'], ['Đề nghị', 'Could I…? / Would you like to…?'], ['Kết', 'Thank you, / See you,']],
-  [['Lời chào', 'Hi Alex, / Dear Ms Taylor,'], ['Vấn đề', 'I understand that… / We have received…'], ['Nguyên nhân, chi tiết', 'One possible cause is… / Could you tell me…?'], ['Giải pháp', 'We could… Alternatively,… / Let’s share…'], ['Đề xuất và kết', 'I recommend… because… / Could you confirm? Best regards,']]
+  [['Lời chào', 'Dear Mr Nam, / Hi Mai,'], ['Lý do viết', 'I am sorry, but… / I joined…'], ['Chi tiết', 'I have… because… / I exercise on…'], ['Đề nghị', 'Could I…? / Would you like to…?'], ['Kết', 'Thank you, / See you,']],
+  [['Lời chào', 'Hi Kim, / Dear Ms Lan,'], ['Vấn đề', 'I understand that… / We have received…'], ['Nguyên nhân, chi tiết', 'One possible cause is… / Could you tell me…?'], ['Giải pháp', 'We could… Alternatively,… / Let’s share…'], ['Đề xuất và kết', 'I recommend… because… / Could you confirm? Best regards,']]
 ];
+
+function speak(text) {
+  if (!window.speechSynthesis) return alert('Trình duyệt này không đọc được, hãy mở bằng Chrome hoặc Safari.');
+  speechSynthesis.cancel();
+  text.split(/\n|(?=\b[MW]: )/).filter(t => t.trim()).forEach(line => {
+    const u = new SpeechSynthesisUtterance(line.replace(/^[MW]: /, ''));
+    u.lang = 'en-US'; u.rate = 0.85; u.pitch = line.startsWith('M:') ? 0.75 : 1.15;
+    speechSynthesis.speak(u);
+  });
+}
+
+const CARDS = {
+  'Công việc': 'colleague|đồng nghiệp;line manager|quản lý trực tiếp;workload|khối lượng công việc;deadline|hạn chót;promotion|thăng chức;salary|lương;department|phòng ban;shift|ca làm;leave|nghỉ phép;payroll|bảng lương',
+  'Họp và dự án': 'agenda|chương trình họp;priority|việc ưu tiên;schedule|lịch trình;update|cập nhật;postpone|hoãn lại;target|mục tiêu;presentation|bài thuyết trình;feedback|phản hồi;confirm|xác nhận;cooperate|hợp tác',
+  'Khách hàng và giải pháp': 'client|khách hàng;guest|khách lưu trú;booking|đặt chỗ;complaint|lời phàn nàn;refund|hoàn tiền;invoice|hóa đơn;issue|vấn đề;solution|giải pháp;recommend|đề xuất;improve|cải thiện',
+  'Sức khỏe và đời sống': 'exercise|tập thể dục;membership|gói thành viên;healthy|lành mạnh;apartment|căn hộ;rent|tiền thuê;hometown|quê hương;traffic|giao thông;weather|thời tiết'
+};
 
 let level = store.get('level') || 0;
 
@@ -28,10 +44,32 @@ function render() {
   for (const key of ['L', 'V', 'R']) {
     const sec = el('section', `<h2>${NAMES[key]}</h2><details><summary>Mẹo làm bài</summary><ul>${TIPS[key].map(t => `<li>${t}</li>`).join('')}</ul></details>`);
     sec.id = key; app.append(sec);
-    if (key === 'V') sec.append(el('details', `<summary>Danh sách từ ôn tập</summary><table>${WORDS.split('|').map(w => `<tr><td><b>${w.split(': ')[0]}</b></td><td>${w.split(': ')[1]}</td></tr>`).join('')}</table>`));
+    if (key === 'V') {
+      const list = el('details', '<summary>Từ vựng ôn tập (bấm thẻ để xem nghĩa)</summary>');
+      for (const [topic, words] of Object.entries(CARDS)) {
+        list.append(el('h3', topic));
+        const grid = el('div', '', 'cards');
+        words.split(';').forEach(w => {
+          const [en, vi] = w.split('|');
+          const card = el('button', en, 'card');
+          card.type = 'button';
+          card.onclick = () => { card.textContent = card.textContent === en ? vi : en; };
+          grid.append(card);
+        });
+        list.append(grid);
+      }
+      sec.append(list);
+    }
+    if (key === 'L') sec.append(el('p', 'Luyện nghe thêm: <a href="https://gehlibrary.netlify.app/nghe/a1/" target="_blank" rel="noopener">Thư viện Nghe A1 (GEH)</a>'));
     for (const p of d[key]) {
       sec.append(el('h3', esc(p.t)));
-      if (p.au) sec.append(el('div', `<audio controls preload="metadata" src="audio/${p.au}.mp3" onerror="this.nextElementSibling.hidden=false"></audio><p hidden class="fb">Chưa có file nghe audio/${p.au}.mp3</p>`));
+      if (p.sc) {
+        const bar = el('p', '<button type="button">▶ Nghe</button><button type="button">■ Dừng</button>');
+        const [play, stop] = bar.querySelectorAll('button');
+        play.onclick = () => speak(p.sc);
+        stop.onclick = () => window.speechSynthesis && speechSynthesis.cancel();
+        sec.append(bar);
+      }
       if (p.x) sec.append(el('div', esc(p.x), 'box pre'));
       p.qs.forEach((q, n) => {
         const i = items.length;
@@ -66,8 +104,8 @@ function render() {
 
   function showMap(score) {
     $('#map').innerHTML = `<b>Kết quả ${d.name}</b>` + Object.keys(NAMES).map(k => {
-      const max = items.filter(x => x.key === k).reduce((a, x) => a + x.w, 0);
-      const got = score ? score[k] : 0;
+      const max = Math.round(items.filter(x => x.key === k).reduce((a, x) => a + x.w, 0));
+      const got = score ? Math.round(score[k] * 10) / 10 : 0;
       return `<a class="row" href="#${k}"><span>${NAMES[k].slice(3).split(' ')[0]}</span><span class="bar"><i style="width:${got / max * 100}%"></i></span><span>${score ? got : '–'}/${max}</span></a>`;
     }).join('') + '<a class="row" href="#W"><span>Writing</span><span>Giáo viên chấm</span><span>10đ</span></a>';
   }

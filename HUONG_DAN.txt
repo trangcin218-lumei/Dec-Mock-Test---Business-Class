@@ -5,17 +5,13 @@ CÁCH ĐƯA WEB LÊN GITHUB (không cần biết code)
 3. Bấm dấu + góc trên bên phải > New repository.
    Đặt tên: mock-test  |  chọn Public  |  bấm Create repository.
 4. Bấm dòng chữ "uploading an existing file".
-5. Kéo 4 file vào: index.html, style.css, script.js, data.js
+5. Kéo 5 file vào: index.html, style.css, script.js, data.js, favicon.svg
    (kéo FILE, không kéo cả thư mục). Bấm Commit changes.
 6. Vào Settings > Pages.
    Source: Deploy from a branch. Branch: main, thư mục / (root). Bấm Save.
 7. Chờ vài phút, tải lại trang Pages để lấy link, dạng:
    https://TEN-CUA-BAN.github.io/mock-test/
 
-THÊM FILE NGHE (nếu có)
-Tạo thư mục tên audio trên máy, đặt file mp3 đúng tên:
-  a1-part1.mp3  a1-part2.mp3  a1-part3.mp3  a1-part4.mp3   (đề A0-A1)
-  b-part1.mp3   b-part2.mp3   b-part3.mp3   b-part4.mp3    (đề A2-B2)
-Trên GitHub: Add file > Upload files > kéo cả thư mục audio vào > Commit changes.
+BÀI NGHE: trình duyệt tự đọc, không cần thêm file mp3.
 
 LƯU Ý: web để Public thì ai có link đều xem được đề và đáp án.

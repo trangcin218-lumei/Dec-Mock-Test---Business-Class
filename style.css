@@ -20,3 +20,4 @@ input[type=text],textarea{font:inherit;width:100%;padding:8px;border:2px solid #
 summary{cursor:pointer;background:#ffd43b;border-radius:8px;padding:10px 14px;font-weight:600}
 table{border-collapse:collapse;width:100%}td{border:1px solid #d3e2cf;padding:8px;vertical-align:top}
 audio{width:100%}.onlywrong .q.ok{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.card{border-radius:10px;margin:0;min-height:56px}
